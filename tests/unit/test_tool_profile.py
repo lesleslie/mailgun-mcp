@@ -188,7 +188,7 @@ def test_pyproject_bumps_mcp_common_to_0_18() -> None:
     """mcp-common pin must be >=0.18.0 (the W0 helper version)."""
     pyproject = REPO_ROOT / "pyproject.toml"
     text = pyproject.read_text()
-    assert "mcp-common>=0.18.0" in text or 'mcp-common = { version = ">=0.18.0"' in text, (
+    assert "mcp-common>=0.30.0" in text or 'mcp-common = { version = ">=0.30.0"' in text, (
         "mcp-common pin must be >=0.18.0 in pyproject.toml"
     )
 
