@@ -42,7 +42,7 @@ class TestPydanticModelsAvailability:
         """
         # Attempt to import models - they should not exist yet
         try:
-            from mailgun_mcp.models import (  # ty: ignore[unresolved-import]
+            from mailgun_mcp.models import (  # ty: ignore[import-not-found]
                 Domain,  # noqa: F401
                 Event,  # noqa: F401
                 Message,  # noqa: F401

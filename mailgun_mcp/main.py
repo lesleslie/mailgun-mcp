@@ -285,7 +285,7 @@ MAX_ATTACHMENT_SIZE = 25 * 1024 * 1024  # 25MB (Mailgun limit)
 def _scan_attachment(attachment: str) -> dict[str, Any] | None:
     """Optional ClamAV malware scan. Returns error dict on detection, None otherwise."""
     try:
-        import clamd  # ty: ignore[unresolved-import]
+        import clamd  # ty: ignore[import-not-found]
 
         clam = clamd.ClamdUnixSocket()
         with open(attachment, "rb") as f:
