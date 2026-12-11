@@ -2,11 +2,11 @@
 
 ## Project Structure & Module Organization
 
-Keep FastAPI entrypoints inside `mailgun_mcp/main.py`, with lightweight route handlers that delegate to helpers in sibling modules (e.g., `mailgun_mcp/email.py` for Mailgun payload assembly). Shared utilities belong under `mailgun_mcp/` so the API layer stays thin and testable. Tests live in `tests/` and should mirror the package layout (`tests/test_main.py` for the main app). Project metadata stays in the repository root (`pyproject.toml`, `uv.lock`), and no secrets should be committed.
+Keep the tool functions and their `register_<group>_tools()` entry points inside `mailgun_mcp/main.py`, with shared helpers in sibling modules (e.g., `mailgun_mcp/utils/process_utils.py`). Shared utilities belong under `mailgun_mcp/` so the API layer stays thin and testable. Tests live in `tests/` and should mirror the package layout (`tests/test_main.py` for the main app). Project metadata stays in the repository root (`pyproject.toml`, `uv.lock`), and no secrets should be committed.
 
 ## Build, Test, and Development Commands
 
-Run `uv sync` after changing dependencies to install Python 3.13 packages. Start the local server with `uv run uvicorn mailgun_mcp.main:app --reload` for hot reloading. Execute the suite via `uv run pytest` (add `-k keyword` to focus specific cases). When smoke-testing Mailgun calls, supply credentials inline: `MAILGUN_API_KEY=... MAILGUN_DOMAIN=... uv run uvicorn mailgun_mcp.main:app --reload`.
+Run `uv sync` after changing dependencies to install the Python 3.14 environment. Start the local server with `uv run uvicorn mailgun_mcp.main:http_app --factory --reload` for hot reloading. Execute the suite via `uv run pytest` (add `-k keyword` to focus specific cases). When smoke-testing Mailgun calls, supply credentials inline: `MAILGUN_API_KEY=... MAILGUN_DOMAIN=... uv run uvicorn mailgun_mcp.main:http_app --factory --reload`.
 
 ## Coding Style & Naming Conventions
 
