@@ -71,9 +71,9 @@ graph TD
    key, and binds the HTTP transport on `http://127.0.0.1:3039` by default.
 
    ```bash
-   python -m mailgun_mcp
+   python -m mailgun_mcp start
    # or, when using uv:
-   uv run python -m mailgun_mcp
+   uv run python -m mailgun_mcp start
    ```
 
    For development with auto-reload, the underlying HTTP ASGI app is
@@ -91,7 +91,7 @@ graph TD
 
 ## Installation via Claude Code marketplace
 
-This repo ships a Claude Code plugin manifest (`.claude-plugin/plugin.json`) plus a colocated `.mcp.json` and three slash commands in `commands/`. To install, register the [www-mcp-servers marketplace](https://github.com/lesleslie/www-mcp-servers) with Claude Code, then install the plugin by name. Once installed, the slash commands `/mailgun-send`, `/mailgun-domains`, and `/mailgun-events` become available alongside the `mcp__mailgun__*` tools. The default HTTP bind is `127.0.0.1:3039`; start the server with `uv run python -m mailgun_mcp` before invoking the commands.
+This repo ships a Claude Code plugin manifest (`.claude-plugin/plugin.json`) plus a colocated `.mcp.json` and three slash commands in `commands/`. To install, register the [www-mcp-servers marketplace](https://github.com/lesleslie/www-mcp-servers) with Claude Code, then install the plugin by name. Once installed, the slash commands `/mailgun-send`, `/mailgun-domains`, and `/mailgun-events` become available alongside the `mcp__mailgun__*` tools. The default HTTP bind is `127.0.0.1:3039`; start the server with `uv run python -m mailgun_mcp start` before invoking the commands.
 
 ### Configuration
 
@@ -113,7 +113,7 @@ Server settings come from `OneiricMCPConfig` with env prefix
        result = await client.call_tool(
            "send_message",
            {
-               "from": "[email protected]",
+               "from_email": "[email protected]",
                "to": "[email protected]",
                "subject": "Hello from mailgun-mcp",
                "text": "Hello, world!",

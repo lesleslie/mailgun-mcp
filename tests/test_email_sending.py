@@ -7,7 +7,7 @@ and edge cases. All Mailgun API calls are mocked.
 
 import os
 import tempfile
-from unittest.mock import AsyncMock, patch
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -28,7 +28,7 @@ def mock_env(monkeypatch):
 @pytest.fixture
 def mock_httpx_response():
     """Create a mock successful httpx response."""
-    response = AsyncMock()
+    response = Mock()
     response.is_success = True
     response.status_code = 200
     response.json.return_value = {
@@ -42,7 +42,7 @@ def mock_httpx_response():
 @pytest.fixture
 def mock_httpx_error_response():
     """Create a mock error httpx response."""
-    response = AsyncMock()
+    response = Mock()
     response.is_success = False
     response.status_code = 400
     response.text = "Invalid parameters"
@@ -512,7 +512,7 @@ class TestErrorHandling:
     @pytest.mark.asyncio
     async def test_send_with_invalid_api_key(self, mock_env):
         """Test sending email with invalid API key (401 error)."""
-        mock_response = AsyncMock()
+        mock_response = Mock()
         mock_response.is_success = False
         mock_response.status_code = 401
         mock_response.text = "Invalid API key"

@@ -1,6 +1,6 @@
 """Additional tests to cover remaining gaps in Mailgun MCP"""
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -48,7 +48,7 @@ async def test_send_message_with_all_optional_fields(monkeypatch):
     # forwarding and the path "path/to/file.txt" is intentionally fake.
     monkeypatch.setattr("mailgun_mcp.main._validate_attachment", lambda _: None)
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {"status": "sent", "id": "msg123"}
 
@@ -89,7 +89,7 @@ async def test_send_message_with_attachment(monkeypatch):
     # forwarding and the path "test_attachment.txt" is intentionally fake.
     monkeypatch.setattr("mailgun_mcp.main._validate_attachment", lambda _: None)
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {"status": "sent"}
 
@@ -122,7 +122,7 @@ async def test_get_domains_with_parameters(monkeypatch):
     """Test get_domains with specific parameters"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {"items": [], "total_count": 0}
 
@@ -144,7 +144,7 @@ async def test_get_domain_with_mock_response(monkeypatch):
     """Test get_domain with mock Mailgun response"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "domain": {"name": "example.com", "state": "active"}
@@ -169,7 +169,7 @@ async def test_create_domain_with_all_parameters(monkeypatch):
     """Test create_domain with all possible parameters"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "domain": {"name": "newdomain.com", "smtp_login": "postmaster@newdomain.com"}
@@ -203,7 +203,7 @@ async def test_delete_domain_with_mock_response(monkeypatch):
     """Test delete_domain with mock Mailgun response"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "domain": {"name": "deleted.com", "state": "deleted"}
@@ -228,7 +228,7 @@ async def test_verify_domain_with_mock_response(monkeypatch):
     """Test verify_domain with mock Mailgun response"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "domain": {"name": "verified.com", "state": "active"}
@@ -253,7 +253,7 @@ async def test_get_events_with_all_parameters(monkeypatch):
     """Test get_events with all possible parameters"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {"items": [{"event": "delivered"}]}
 
@@ -285,7 +285,7 @@ async def test_get_stats_with_all_parameters(monkeypatch):
     """Test get_stats with all possible parameters"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {"stats": [{"delivered": {"total": 5}}]}
 
@@ -316,7 +316,7 @@ async def test_get_bounces_with_parameters(monkeypatch):
     """Test get_bounces with specific parameters"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {"items": [{"address": "bounced@example.com"}]}
 
@@ -340,7 +340,7 @@ async def test_add_bounce_with_all_parameters(monkeypatch):
     """Test add_bounce with all parameters"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "address": "bounce@example.com",
@@ -374,7 +374,7 @@ async def test_delete_bounce_with_mock_response(monkeypatch):
     """Test delete_bounce with mock Mailgun response"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {"address": "bounce@example.com", "deleted": True}
 
@@ -398,7 +398,7 @@ async def test_get_complaints_with_parameters(monkeypatch):
     """Test get_complaints with specific parameters"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {"items": [{"address": "complainer@example.com"}]}
 
@@ -422,7 +422,7 @@ async def test_add_complaint_with_mock_response(monkeypatch):
     """Test add_complaint with mock Mailgun response"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "address": "complainer@example.com",
@@ -450,7 +450,7 @@ async def test_delete_complaint_with_mock_response(monkeypatch):
     """Test delete_complaint with mock Mailgun response"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "address": "complainer@example.com",
@@ -477,7 +477,7 @@ async def test_get_unsubscribes_with_parameters(monkeypatch):
     """Test get_unsubscribes with specific parameters"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "items": [{"address": "unsubscribed@example.com"}]
@@ -503,7 +503,7 @@ async def test_add_unsubscribe_with_all_parameters(monkeypatch):
     """Test add_unsubscribe with all parameters"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "address": "unsubscribed@example.com",
@@ -535,7 +535,7 @@ async def test_delete_unsubscribe_with_all_parameters(monkeypatch):
     """Test delete_unsubscribe with all parameters"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "address": "unsubscribed@example.com",
@@ -566,7 +566,7 @@ async def test_get_routes_with_parameters(monkeypatch):
     """Test get_routes with specific parameters"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "routes": [{"id": "route1", "expression": "match_recipient"}]
@@ -590,7 +590,7 @@ async def test_get_route_with_mock_response(monkeypatch):
     """Test get_route with mock Mailgun response"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {"route": {"id": "route1", "priority": 10}}
 
@@ -613,7 +613,7 @@ async def test_create_route_with_all_parameters(monkeypatch):
     """Test create_route with all parameters"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {"route": {"id": "newroute", "priority": 5}}
 
@@ -642,7 +642,7 @@ async def test_update_route_with_all_parameters(monkeypatch):
     """Test update_route with all parameters"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {"route": {"id": "route1", "priority": 15}}
 
@@ -672,7 +672,7 @@ async def test_delete_route_with_mock_response(monkeypatch):
     """Test delete_route with mock Mailgun response"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {"route": {"id": "route1", "deleted": True}}
 
@@ -695,7 +695,7 @@ async def test_get_templates_with_parameters(monkeypatch):
     """Test get_templates with specific parameters"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {"templates": [{"name": "template1"}]}
 
@@ -717,7 +717,7 @@ async def test_get_template_with_mock_response(monkeypatch):
     """Test get_template with mock Mailgun response"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "template": {"name": "template1", "version": "v1"}
@@ -742,7 +742,7 @@ async def test_create_template_with_all_parameters(monkeypatch):
     """Test create_template with all parameters"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "template": {"name": "new-template", "version": "v1"}
@@ -774,7 +774,7 @@ async def test_update_template_with_all_parameters(monkeypatch):
     """Test update_template with all parameters"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "template": {"name": "template1", "version": "v2"}
@@ -808,7 +808,7 @@ async def test_delete_template_with_mock_response(monkeypatch):
     """Test delete_template with mock Mailgun response"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "template": {"name": "template1", "deleted": True}
@@ -833,7 +833,7 @@ async def test_get_webhooks_with_mock_response(monkeypatch):
     """Test get_webhooks with mock Mailgun response"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "webhooks": {"click": {"url": "https://example.com/click"}}
@@ -857,7 +857,7 @@ async def test_get_webhook_with_mock_response(monkeypatch):
     """Test get_webhook with mock Mailgun response"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {"webhook": {"url": "https://example.com/click"}}
 
@@ -879,7 +879,7 @@ async def test_create_webhook_with_mock_response(monkeypatch):
     """Test create_webhook with mock Mailgun response"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {
         "webhook": {"url": "https://example.com/new-webhook"}
@@ -905,7 +905,7 @@ async def test_delete_webhook_with_mock_response(monkeypatch):
     """Test delete_webhook with mock Mailgun response"""
     monkeypatch.setattr("mailgun_mcp.main.get_mailgun_api_key", lambda: "test-key")
 
-    mock_response = AsyncMock()
+    mock_response = Mock()
     mock_response.is_success = True
     mock_response.json.return_value = {"webhook_type": "open", "deleted": True}
 

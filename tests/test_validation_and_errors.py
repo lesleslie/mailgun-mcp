@@ -7,7 +7,7 @@ Note: Malware scanning tests are in test_malware_scanning.py
 
 import os
 import tempfile
-from unittest.mock import AsyncMock, patch
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -207,7 +207,7 @@ class TestEdgeCases:
         monkeypatch.setenv("MAILGUN_API_KEY", "test-key")
         monkeypatch.setenv("MAILGUN_DOMAIN", "example.com")
 
-        mock_response = AsyncMock()
+        mock_response = Mock()
         mock_response.is_success = True
         mock_response.json.return_value = {"id": "test-id"}
 
@@ -228,7 +228,7 @@ class TestEdgeCases:
         monkeypatch.setenv("MAILGUN_API_KEY", "test-key")
         monkeypatch.setenv("MAILGUN_DOMAIN", "example.com")
 
-        mock_response = AsyncMock()
+        mock_response = Mock()
         mock_response.is_success = True
         mock_response.json.return_value = {"id": "test-id"}
 
@@ -249,7 +249,7 @@ class TestEdgeCases:
         monkeypatch.setenv("MAILGUN_API_KEY", "test-key")
         monkeypatch.setenv("MAILGUN_DOMAIN", "example.com")
 
-        mock_response = AsyncMock()
+        mock_response = Mock()
         mock_response.is_success = True
         mock_response.json.return_value = {"id": "test-id"}
 
@@ -273,7 +273,7 @@ class TestEdgeCases:
         monkeypatch.setenv("MAILGUN_API_KEY", "test-key")
         monkeypatch.setenv("MAILGUN_DOMAIN", "example.com")
 
-        mock_response = AsyncMock()
+        mock_response = Mock()
         mock_response.is_success = True
         mock_response.json.return_value = {"id": "test-id"}
 
@@ -302,7 +302,7 @@ class TestEdgeCases:
         monkeypatch.setenv("MAILGUN_API_KEY", "test-key")
         monkeypatch.setenv("MAILGUN_DOMAIN", "example.com")
 
-        mock_response = AsyncMock()
+        mock_response = Mock()
         mock_response.is_success = True
         mock_response.json.return_value = {"id": "test-id"}
 

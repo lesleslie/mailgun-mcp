@@ -40,10 +40,9 @@ def test_basic_auth_equality():
 
 
 def test_basic_auth_repr():
-    """Test BasicAuth string representation"""
+    """The auth object's repr must not expose credentials in error messages."""
     auth = BasicAuth("test_user", "test_pass")
-    assert "test_user" in repr(auth)
-    assert "test_pass" in repr(auth)
+    assert "test_pass" not in repr(auth)
 
 
 def test_normalize_auth_for_provider_with_tuple():

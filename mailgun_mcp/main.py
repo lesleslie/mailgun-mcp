@@ -4,6 +4,8 @@ import base64
 import hmac
 import os
 import sys
+from collections.abc import AsyncGenerator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -20,6 +22,7 @@ from oneiric.actions.workflow import (
     WorkflowNotifyAction,
     WorkflowNotifySettings,
 )
+from starlette.applications import Starlette
 
 from mailgun_mcp import __version__
 
@@ -62,13 +65,13 @@ def _webhook_notify_action() -> WorkflowNotifyAction:
     )
 
 
-class BasicAuth:
-    """Custom BasicAuth that supports comparison with tuples for test compatibility."""
+class BasicAuth(HTTPXBasicAuth):
+    """HTTPX auth that preserves the legacy credential equality checks."""
 
     def __init__(self, username: str, password: str) -> None:
+        super().__init__(username, password)
         self.username = username
         self.password = password
-        self._httpx_auth = HTTPXBasicAuth(username, password)
 
     def __eq__(self, other: object) -> bool:
         if isinstance(other, tuple) and len(other) == 2:
@@ -81,12 +84,8 @@ class BasicAuth:
             return (self.username, self.password) == (other.username, other.password)
         return False
 
-    def __getattr__(self, attr: str) -> Any:
-        # Delegate all other attributes to the underlying httpx BasicAuth
-        return getattr(self._httpx_auth, attr)
-
     def __repr__(self) -> str:
-        return f"BasicAuth(username={self.username!r}, password={self.password!r})"
+        return "BasicAuth(<redacted>)"
 
 
 # Alias for compatibility
@@ -105,17 +104,7 @@ except ImportError:
 SERVERPANELS_AVAILABLE = False
 SECURITY_AVAILABLE = False
 
-# Initialize FastMCP
-mcp = FastMCP(
-    name="Mailgun Email Service",
-    instructions="A service for sending emails via the Mailgun API",
-)
 
-
-register_http_health_route(mcp, service_name="mailgun", version=__version__)
-
-
-@mcp.custom_route("/healthz", methods=["GET"])
 async def healthz_check(request: Any) -> Any:
     """Kubernetes-style health check endpoint."""
     from starlette.responses import JSONResponse
@@ -123,16 +112,28 @@ async def healthz_check(request: Any) -> Any:
     return JSONResponse({"status": "ok"})
 
 
-# Add rate limiting middleware to protect Mailgun API from excessive requests
-if RATE_LIMITING_AVAILABLE:
-    # Mailgun free tier: 300 emails/day (~0.21/min), paid: 10,000+/day
-    # Use token bucket for precise rate limiting
-    rate_limiter = RateLimitingMiddleware(
-        max_requests_per_second=5.0,  # Conservative for API protection
-        burst_capacity=15,  # Allow bursts for batch operations
-        global_limit=True,  # Protect Mailgun API globally
+def _create_mcp(
+    lifespan: Callable[[FastMCP], AbstractAsyncContextManager[None]] | None = None,
+) -> FastMCP:
+    server = FastMCP(
+        name="Mailgun Email Service",
+        instructions="A service for sending emails via the Mailgun API",
+        lifespan=lifespan,
     )
-    mcp.add_middleware(rate_limiter)
+    register_http_health_route(server, service_name="mailgun", version=__version__)
+    server.custom_route("/healthz", methods=["GET"])(healthz_check)
+    if RATE_LIMITING_AVAILABLE:
+        server.add_middleware(
+            RateLimitingMiddleware(
+                max_requests_per_second=5.0,
+                burst_capacity=15,
+                global_limit=True,
+            )
+        )
+    return server
+
+
+mcp = _create_mcp()
 
 
 def _get_requests_adapter() -> Any:
@@ -418,7 +419,7 @@ async def send_message(
     if getattr(response, "is_success", False) or (
         200 <= getattr(response, "status_code", 0) < 300
     ):
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -448,7 +449,7 @@ async def get_domains(limit: int | None = 100, skip: int | None = 0) -> dict[str
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -475,7 +476,7 @@ async def get_domain(domain_name: str) -> dict[str, Any]:
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -524,7 +525,7 @@ async def create_domain(
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -551,7 +552,7 @@ async def delete_domain(domain_name: str) -> dict[str, Any]:
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -578,7 +579,7 @@ async def verify_domain(domain_name: str) -> dict[str, Any]:
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -625,7 +626,7 @@ async def get_events(
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -669,7 +670,7 @@ async def get_stats(
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -701,7 +702,7 @@ async def get_bounces(
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -740,7 +741,7 @@ async def add_bounce(
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -767,7 +768,7 @@ async def delete_bounce(domain_name: str, address: str) -> dict[str, Any]:
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -799,7 +800,7 @@ async def get_complaints(
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -831,7 +832,7 @@ async def add_complaint(domain_name: str, address: str) -> dict[str, Any]:
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -858,7 +859,7 @@ async def delete_complaint(domain_name: str, address: str) -> dict[str, Any]:
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -890,7 +891,7 @@ async def get_unsubscribes(
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -922,7 +923,7 @@ async def add_unsubscribe(
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -954,7 +955,7 @@ async def delete_unsubscribe(
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -984,7 +985,7 @@ async def get_routes(limit: int | None = 100, skip: int | None = 0) -> dict[str,
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -1011,7 +1012,7 @@ async def get_route(route_id: str) -> dict[str, Any]:
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -1050,7 +1051,7 @@ async def create_route(
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -1095,7 +1096,7 @@ async def update_route(
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -1122,7 +1123,7 @@ async def delete_route(route_id: str) -> dict[str, Any]:
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -1154,7 +1155,7 @@ async def get_templates(
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -1181,7 +1182,7 @@ async def get_template(template_name: str) -> dict[str, Any]:
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -1226,7 +1227,7 @@ async def create_template(
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -1277,7 +1278,7 @@ async def update_template(
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -1304,7 +1305,7 @@ async def delete_template(template_name: str) -> dict[str, Any]:
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -1331,7 +1332,7 @@ async def get_webhooks() -> dict[str, Any]:
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -1358,7 +1359,7 @@ async def get_webhook(webhook_type: str) -> dict[str, Any]:
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -1388,7 +1389,7 @@ async def create_webhook(webhook_type: str, url: str) -> dict[str, Any]:
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -1415,7 +1416,7 @@ async def delete_webhook(webhook_type: str) -> dict[str, Any]:
     )
 
     if response.is_success:
-        return await response.json()
+        return response.json()
     return {
         "error": {
             "type": "mailgun_error",
@@ -1527,15 +1528,21 @@ def get_app() -> FastMCP:
     return _mcp_instance
 
 
-def __getattr__(name: str) -> Any:
-    """Lazy attribute access for uvicorn compatibility.
+def http_app() -> Starlette:
+    """Create the standalone Uvicorn app with tool registration at startup."""
 
-    Enables `uvicorn mailgun_mcp.main:http_app --factory` pattern.
-    """
+    @asynccontextmanager
+    async def lifespan(server: FastMCP) -> AsyncGenerator[None]:
+        validate_api_key_at_startup()
+        await apply_mailgun_tool_profile(server)
+        yield
+
+    return _create_mcp(lifespan=lifespan).http_app()
+
+
+def __getattr__(name: str) -> Any:
     if name == "app":
         return get_app()
-    if name == "http_app":
-        return get_app().http_app
     raise AttributeError(f"module '{__name__}' has no attribute '{name}'")
 
 

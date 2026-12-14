@@ -8,11 +8,15 @@ callable-mode architecture (MINIMAL / STANDARD / FULL) gated by the
 from __future__ import annotations
 
 import ast
+import tomllib
 from pathlib import Path
 
 import pytest
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
+from packaging.version import Version
 
-REPO_ROOT = Path("/Users/les/Projects/mailgun-mcp")
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_profiles_py_exists() -> None:
@@ -184,12 +188,16 @@ def test_main_py_uses_async_helper_not_sync_wrapper() -> None:
     )
 
 
-def test_pyproject_bumps_mcp_common_to_0_18() -> None:
-    """mcp-common pin must be >=0.18.0 (the W0 helper version)."""
-    pyproject = REPO_ROOT / "pyproject.toml"
-    text = pyproject.read_text()
-    assert "mcp-common>=0.30.0" in text or 'mcp-common = { version = ">=0.30.0"' in text, (
-        "mcp-common pin must be >=0.18.0 in pyproject.toml"
+def test_pyproject_declares_mcp_common_floor() -> None:
+    """The mcp-common dependency must keep the established minimum or raise it."""
+    with (REPO_ROOT / "pyproject.toml").open("rb") as pyproject:
+        dependencies = tomllib.load(pyproject)["project"]["dependencies"]
+    requirements = {
+        canonicalize_name(req.name): req for req in map(Requirement, dependencies)
+    }
+    assert any(
+        spec.operator in {">=", ">"} and Version(spec.version) >= Version("0.30.0")
+        for spec in requirements["mcp-common"].specifier
     )
 
 
