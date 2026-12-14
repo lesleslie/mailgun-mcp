@@ -2,11 +2,11 @@
 
 ## Project Structure & Module Organization
 
-Keep the tool functions and their `register_<group>_tools()` entry points inside `mailgun_mcp/main.py`, with shared helpers in sibling modules (e.g., `mailgun_mcp/utils/process_utils.py`). Shared utilities belong under `mailgun_mcp/` so the API layer stays thin and testable. Tests live in `tests/` and should mirror the package layout (`tests/test_main.py` for the main app). Project metadata stays in the repository root (`pyproject.toml`, `uv.lock`), and no secrets should be committed.
+Keep the tool functions and their `register_<group>_tools()` entry points inside `mailgun_mcp/main.py`, with shared helpers in sibling modules. Profile selection lives in `mailgun_mcp/tools/profiles.py`. Shared utilities belong under `mailgun_mcp/` so the API layer stays thin and testable. Tests live in `tests/` and should mirror the package layout (`tests/test_main.py` for the main app). Project metadata stays in the repository root (`pyproject.toml`, `uv.lock`), and no secrets should be committed.
 
 ## Build, Test, and Development Commands
 
-Run `uv sync` after changing dependencies to install the Python 3.14 environment. Start the local server with `uv run uvicorn mailgun_mcp.main:http_app --factory --reload` for hot reloading. Execute the suite via `uv run pytest` (add `-k keyword` to focus specific cases). When smoke-testing Mailgun calls, supply credentials inline: `MAILGUN_API_KEY=... MAILGUN_DOMAIN=... uv run uvicorn mailgun_mcp.main:http_app --factory --reload`.
+Run `uv sync` after changing dependencies to install the Python 3.14 environment. Start with `uv run python -m mailgun_mcp start`; see [README.md](README.md) for the standalone Uvicorn command and local configuration. Execute the suite via `uv run pytest` and the quality gate via `uv run crackerjack run -v`.
 
 ## Coding Style & Naming Conventions
 
@@ -14,7 +14,7 @@ Follow PEP 8 with 4-space indentation, snake_case for functions and modules, and
 
 ## Testing Guidelines
 
-Use `pytest` with filenames prefixed by `test_`. Mark async cases with `@pytest.mark.asyncio` and patch HTTP calls using `httpx.AsyncClient` fixtures or mocks. Add regression coverage whenever modifying Mailgun request formatting or error handling, and run `uv run pytest --maxfail=1` before pushing to ensure a clean run.
+Use `pytest` with filenames prefixed by `test_`. Mark async cases with `@pytest.mark.asyncio` and use `httpx2.AsyncClient` with `httpx2.MockTransport` for transport-level tests, or mock the client's request methods for isolated tests. Add regression coverage whenever modifying Mailgun request formatting or error handling, and run `uv run pytest --maxfail=1` before pushing to ensure a clean run.
 
 ## Commit & Pull Request Guidelines
 

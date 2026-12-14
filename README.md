@@ -2,215 +2,155 @@
 
 [![Code style: crackerjack](https://img.shields.io/badge/code%20style-crackerjack-000042)](https://github.com/lesleslie/crackerjack)
 [![Runtime: oneiric](https://img.shields.io/badge/runtime-oneiric-6e5494)](https://github.com/lesleslie/oneiric)
-[![Framework: FastMCP 3](https://img.shields.io/badge/framework-FastMCP%203-0ea5e9)](https://github.com/PrefectHQ/fastmcp)
-[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+[![Framework: FastMCP 4](https://img.shields.io/badge/framework-FastMCP%204-0ea5e9)](https://github.com/PrefectHQ/fastmcp)
 [![Python: 3.14+](https://img.shields.io/badge/python-3.14%2B-green)](https://www.python.org/downloads/)
 
-This project implements a comprehensive MCP server for the Mailgun API using FastMCP.
+An unofficial MCP server for sending email and working with Mailgun domains,
+events, statistics, suppression lists, routes, templates, and webhooks.
+It exposes a subset of the Mailgun API and currently uses the **US API endpoint**
+(`api.mailgun.net`). EU-region accounts are not supported.
 
-## Features
+## Install and start
 
-The server provides access to the full Mailgun API including:
+Use Python 3.14 or newer. From a source checkout, install with `uv sync`.
+To install the published package in an existing Python environment, use
+`python -m pip install mailgun-mcp`.
 
-- **Email Management**: Send emails with attachments, tags, and scheduled delivery
-- **Domain Management**: List, create, update, delete, and verify domains
-- **Event Tracking**: Get email events (opens, clicks, deliveries, etc.)
-- **Statistics**: Get email statistics and metrics
-- **Suppression Lists**: Manage bounces, complaints, and unsubscribes
-- **Route Management**: Create and manage routing rules
-- **Template Management**: Create and manage email templates
-- **Webhook Management**: Configure webhooks for event notifications
+1. Supply `MAILGUN_API_KEY` through your shell or secret manager. For
+   `send_message`, also export `MAILGUN_DOMAIN` set to the exact active sending
+   domain listed in Mailgun, for example `mg.example.com`. A website's root
+   domain is not a substitute for a registered sending subdomain. Other tools
+   that need a domain take it as an argument.
 
-### Architecture Overview
+2. Start the server:
 
-```mermaid
-graph TD
-    A[FastMCP Server<br/>mailgun-mcp] --> B[Email Management]
-    A --> C[Domain Management]
-    A --> D[Event Tracking]
-    A --> E[Statistics]
-    A --> F[Suppression Lists]
-    A --> G[Route Management]
-    A --> H[Template Management]
-    A --> I[Webhook Management]
+   ```bash
+   uv run python -m mailgun_mcp start  # source checkout
+   python -m mailgun_mcp start         # installed package
+   ```
 
-    B --> B1[send_message<br/>attachments/tags/schedule]
-    C --> C1[get_domains<br/>create/verify/delete]
-    D --> D1[get_events<br/>opens/clicks/deliveries]
-    E --> E1[get_stats<br/>metrics/analytics]
-    F --> F1[bounces<br/>complaints<br/>unsubscribes]
-    G --> G1[get/create/update<br/>delete routes]
-    H --> H1[get/create/update<br/>delete templates]
-    I --> I1[get/create/delete<br/>webhooks]
+   Use the same entry point with `status`, `health`, or `stop` to manage a server
+   started this way. Startup checks that the key is present and long enough; it
+   does not verify the key or sending permissions against Mailgun.
 
-    style A fill:#4A90E2,color:#fff
-    style B fill:#50C878,color:#fff
-    style C fill:#50C878,color:#fff
-    style D fill:#50C878,color:#fff
-    style E fill:#50C878,color:#fff
-    style F fill:#50C878,color:#fff
-    style G fill:#50C878,color:#fff
-    style H fill:#50C878,color:#fff
-    style I fill:#50C878,color:#fff
+To run the HTTP app directly from a source checkout:
+
+```bash
+uv run python -m uvicorn mailgun_mcp.main:http_app --factory --host 127.0.0.1 --port 3039
 ```
 
-## Usage
+Add `--reload` for development, or `--env-file .env` to load a local dotenv file
+explicitly. For example, put `MAILGUN_DOMAIN=mg.example.com` in the ignored `.env`
+and keep the API key in your environment. The `MAILGUN_MCP_HTTP_HOST` and
+`MAILGUN_MCP_HTTP_PORT` environment variables configure the Oneiric CLI; with
+Uvicorn, set the bind using its flags. Stop the direct Uvicorn process with
+`Ctrl+C`, not the Oneiric `stop` command.
 
-1. **Set environment variables:**
+## Connect a client
 
-   ```bash
-   export MAILGUN_API_KEY="key-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
-   # Must be a domain you've added and verified in the Mailgun dashboard,
-   # e.g. "mg.example.com" (the *sending* domain, not your root website domain).
-   export MAILGUN_DOMAIN="mg.example.com"
-   ```
+The default Streamable HTTP endpoint is `http://127.0.0.1:3039/mcp`. For a
+client that accepts a project `.mcp.json` with an `mcpServers` object, add:
 
-2. **Run the server:**
+```json
+{
+  "mcpServers": {
+    "mailgun": {
+      "type": "http",
+      "url": "http://127.0.0.1:3039/mcp"
+    }
+  }
+}
+```
 
-   The Oneiric CLI starts the server, registers tools, validates the API
-   key, and binds the HTTP transport on `http://127.0.0.1:3039` by default.
+Start the server before connecting or reloading the client. The [Claude Code
+marketplace plugin](https://github.com/lesleslie/www-mcp-servers) supplies its own
+server entry and the `/mailgun-domains` and `/mailgun-events` commands. For sending,
+call `send_message` directly.
 
-   ```bash
-   python -m mailgun_mcp start
-   # or, when using uv:
-   uv run python -m mailgun_mcp start
-   ```
+Keep the listener on loopback and connect only trusted local clients. The local
+MCP endpoint does not authenticate clients; tools use the API key of the server
+process. Some tools send email, change delivery settings, or accept a file path
+on the machine running the server. Do not expose the endpoint publicly.
 
-   For development with auto-reload, the underlying HTTP ASGI app is
-   reachable via `http_app`:
+### Check the connection without sending email
 
-   ```bash
-   uvicorn mailgun_mcp.main:http_app --factory --reload
-   ```
+```bash
+curl -fsS http://127.0.0.1:3039/healthz
+```
 
-   In production, drop `--reload`:
+`/healthz` is a liveness check, not a check of Mailgun credentials. Call
+`discover_tools` to check MCP dispatch, then use `get_domains` to check that a
+key with domain-read permissions can reach Mailgun. A send-only key may not
+have that permission.
 
-   ```bash
-   uvicorn mailgun_mcp.main:http_app --factory
-   ```
+```python
+import asyncio
 
-## Installation via Claude Code marketplace
+from fastmcp import Client
 
-This repo ships a Claude Code plugin manifest (`.claude-plugin/plugin.json`) plus a colocated `.mcp.json` and three slash commands in `commands/`. To install, register the [www-mcp-servers marketplace](https://github.com/lesleslie/www-mcp-servers) with Claude Code, then install the plugin by name. Once installed, the slash commands `/mailgun-send`, `/mailgun-domains`, and `/mailgun-events` become available alongside the `mcp__mailgun__*` tools. The default HTTP bind is `127.0.0.1:3039`; start the server with `uv run python -m mailgun_mcp start` before invoking the commands.
 
-### Configuration
+async def main():
+    async with Client("http://127.0.0.1:3039/mcp") as client:
+        result = await client.call_tool("discover_tools", {})
+        print(result.structured_content or result.content)
 
-Server settings come from `OneiricMCPConfig` with env prefix
-`MAILGUN_MCP_` and `[tool.mailgun-mcp]` in `pyproject.toml`:
 
-| Setting | Env var | Default |
-| --- | --- | --- |
-| HTTP host | `MAILGUN_MCP_HTTP_HOST` | `127.0.0.1` |
-| HTTP port | `MAILGUN_MCP_HTTP_PORT` | `3039` |
-| Enable HTTP transport | `MAILGUN_MCP_ENABLE_HTTP_TRANSPORT` | `true` |
+asyncio.run(main())
+```
 
-1. **Send a test email:**
+To send a real test message, use `send_message` with `from_email`, `to`,
+`subject`, and `text`. Use a From address on the configured sending domain and
+a recipient you control. Mailgun accepting the request means it queued the
+message, not that it reached the inbox. Check the delivery event separately.
+The current `attachment` argument takes a single server-local path; it does not
+upload the file as a multipart attachment. Use the Mailgun API directly when
+file upload is required.
 
-   ```python
-   from fastmcp.client import Client
+## Tool profiles
 
-   async with Client("http://127.0.0.1:3039/mcp") as client:
-       result = await client.call_tool(
-           "send_message",
-           {
-               "from_email": "[email protected]",
-               "to": "[email protected]",
-               "subject": "Hello from mailgun-mcp",
-               "text": "Hello, world!",
-           },
-       )
-       print(result)
-   ```
+Set `MAILGUN_TOOL_PROFILE` before starting the process. The profile controls
+which tools the server exposes; it does not restrict the Mailgun API key.
 
-   ```mermaid
-   flowchart TD
-       Start([Client Request]) --> CheckCreds{API Key?<br/>Domain?}
-       CheckCreds -->|No| Error([Return Error])
-       CheckCreds -->|Yes| BuildPayload[Build email payload<br/>from/to/subject/html]
-       BuildPayload --> HasAttachments{Has<br/>attachments?}
-       HasAttachments -->|Yes| EncodeAttach[Base64 encode<br/>attachments]
-       HasAttachments -->|No| HasTags{Has tags?}
-       EncodeAttach --> HasTags
-       HasTags -->|Yes| AddTags[Add tags to<br/>delivery:recipient]
-       HasTags -->|No| IsScheduled{Scheduled<br/>delivery?}
-       AddTags --> IsScheduled
-       IsScheduled -->|Yes| SetSchedule[Set delivery<br/>time]
-       IsScheduled -->|No| SendAPI[Send to Mailgun API]
-       SetSchedule --> SendAPI
-       SendAPI --> Success([Return message ID])
+| Profile | Tools including discovery | Groups |
+| --- | ---: | --- |
+| `minimal` | 1 | Discovery only |
+| `standard` | 19 | Sending, domains, events, statistics, routes, and templates |
+| `full` (default) | 34 | Standard plus suppression and webhook tools |
 
-       style Error fill:#E74C3C,color:#fff
-       style Success fill:#50C878,color:#fff
-       style CheckCreds fill:#F39C12,color:#fff
-       style HasAttachments fill:#F39C12,color:#fff
-       style HasTags fill:#F39C12,color:#fff
-       style IsScheduled fill:#F39C12,color:#fff
-   ```
+See the [tool profile rationale](docs/architecture/tool-profile-rationale.md)
+for the registration details.
 
-## Available Tools
+| Group | Tools |
+| --- | --- |
+| Discovery | `discover_tools` |
+| Sending | `send_message` |
+| Domains | `get_domains`, `get_domain`, `create_domain`, `verify_domain`, `delete_domain` |
+| Events and statistics | `get_events`, `get_stats` |
+| Suppressions | `get_bounces`, `add_bounce`, `delete_bounce`, `get_complaints`, `add_complaint`, `delete_complaint`, `get_unsubscribes`, `add_unsubscribe`, `delete_unsubscribe` |
+| Routes | `get_routes`, `get_route`, `create_route`, `update_route`, `delete_route` |
+| Templates | `get_templates`, `get_template`, `create_template`, `update_template`, `delete_template` |
+| Webhooks | `get_webhooks`, `get_webhook`, `create_webhook`, `delete_webhook`, `verify_webhook_signature`, `notify_webhook_event` |
 
-The MCP server exposes the following tools:
+## Troubleshoot forwarding
 
-### Email Management
+- Check `get_routes` for the recipient match, destination and route priority.
+- Query `get_events` for the affected domain and look at each item's
+  `delivery-status` and `severity`. For gateways such as Gmail, the full SMTP
+  reply distinguishes a spam block from a sender-verification error or a delay.
+  A temporary failure may later be delivered; don't count each retry as a lost
+  message. A delivered event means the receiving server accepted the mail, not
+  that it reached the inbox.
+- `get_events` returns one Mailgun page per call. Use the Mailgun Control Panel
+  or the [Mailgun API](https://documentation.mailgun.com/docs/mailgun/api-reference/send/mailgun/)
+  for a complete paginated audit.
+- This server cannot open support tickets. Use **Support** in the Mailgun
+  Control Panel, and include the domain, UTC timestamps, event IDs, the exact
+  SMTP replies, and a comparable successful delivery if available. Redact
+  mailbox addresses and never share API keys.
 
-- `send_message`: Send an email message via Mailgun API with support for:
-  - Basic email fields (from, to, subject, text)
-  - Optional fields (cc, bcc, html)
-  - Attachments
-  - Tags
-  - Scheduled delivery
+## Develop
 
-### Domain Management
-
-- `get_domains`: Get a list of domains from Mailgun
-- `get_domain`: Get information about a specific domain from Mailgun
-- `create_domain`: Create a new domain in Mailgun
-- `delete_domain`: Delete a domain from Mailgun
-- `verify_domain`: Trigger verification of a domain in Mailgun
-
-### Events & Logs
-
-- `get_events`: Get email events (opens, clicks, deliveries, etc.) from Mailgun
-
-### Statistics
-
-- `get_stats`: Get email statistics from Mailgun
-
-### Suppression Management
-
-- `get_bounces`: Get email bounces from Mailgun
-- `add_bounce`: Add an email address to the bounce list in Mailgun
-- `delete_bounce`: Remove an email address from the bounce list in Mailgun
-- `get_complaints`: Get email complaints from Mailgun
-- `add_complaint`: Add an email address to the complaints list in Mailgun
-- `delete_complaint`: Remove an email address from the complaints list in Mailgun
-- `get_unsubscribes`: Get unsubscribed email addresses from Mailgun
-- `add_unsubscribe`: Add an email address to the unsubscribes list in Mailgun
-- `delete_unsubscribe`: Remove an email address from the unsubscribes list in Mailgun
-
-### Route Management
-
-- `get_routes`: Get routes from Mailgun
-- `get_route`: Get a specific route from Mailgun
-- `create_route`: Create a new route in Mailgun
-- `update_route`: Update an existing route in Mailgun
-- `delete_route`: Delete a route from Mailgun
-
-### Template Management
-
-- `get_templates`: Get a list of templates from Mailgun
-- `get_template`: Get information about a specific template from Mailgun
-- `create_template`: Create a new template in Mailgun
-- `update_template`: Update an existing template in Mailgun
-- `delete_template`: Delete a template from Mailgun
-
-### Webhook Management
-
-- `get_webhooks`: Get all webhooks from Mailgun
-- `get_webhook`: Get a specific webhook from Mailgun
-- `create_webhook`: Create or update a webhook in Mailgun
-- `delete_webhook`: Delete a webhook from Mailgun
-
-Built on [Oneiric](https://github.com/lesleslie/oneiric) for runtime configuration
-and [mcp-common](https://github.com/lesleslie/mcp-common) for the FastMCP
-baseline. [Crackerjack](https://github.com/lesleslie/crackerjack) gates every commit.
+Run `uv run pytest` and `uv run crackerjack run -v` from the project root.
+Tests mock the Mailgun API; the runtime tests exercise MCP calls with
+a real HTTPX2 client and a mock transport. See [AGENTS.md](AGENTS.md) for
+repository conventions and [CHANGELOG.md](CHANGELOG.md) for release history.

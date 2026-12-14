@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Documentation
+
+- Refresh server startup, client setup, tool profiles, and forwarding troubleshooting. Document current limitations and the Mailgun Support workflow.
+
 ## [0.5.5] - 2026-12-14
 
 ### Fixed
@@ -19,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Internal
 
-- deps: Bump fastmcp pin to >=4.0.0,<5 (operator correction 2026-10-18)
+- deps: Bump fastmcp pin to >=4.0.0,\<5 (operator correction 2026-10-18)
 - Drop mypy configuration in favour of ty
 - Drop unused quality-tool dependencies and pin mcp-common/oneiric floors
 - Resolve Mailgun quality gate findings

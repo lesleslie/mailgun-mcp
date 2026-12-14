@@ -2,88 +2,40 @@
 
 **Status:** Adopted 2026-08-18 (W2b.1, task 7)
 **Owner:** mailgun-mcp maintainers
-**Helper:** `mcp_common.tools.dispatch._apply_tool_profile` (mcp-common 0.18.0+)
 
-## Why
-
-mailgun-mcp previously exposed all **31 tools** to every client via inline
-`@mcp.tool(...)` decorators registered at module import. The Bodai
-ecosystem has standardized on the W0 helper (`_apply_tool_profile`)
-to gate tool visibility per client. This document records the 3-tier
-mapping adopted in W2b.1.
+The server originally registered 31 Mailgun API tools at import time. It now
+selects a server-wide profile at startup through the shared
+`mcp_common.tools.dispatch._apply_tool_profile` helper. Every profile includes
+`discover_tools`, which reports the tools exposed by the running server.
 
 ## Tier mapping
 
-| Tier | Groups | Tool count | Use case |
-|------|--------|------------|----------|
-| `MINIMAL` | (none) | 0 mailgun tools | Health-only probes; emergency read-only debugging |
-| `STANDARD` | send, stats, events, domain, routes, templates | 18 tools | Daily-driver dev work; mirrors the original "common workflow" subset |
-| `FULL` | All STANDARD + suppression, webhook | 31 tools | Advanced ops; CI tooling that needs suppression management or webhook rotation |
+| Profile | Groups | Mailgun tools | Total with discovery |
+| --- | --- | ---: | ---: |
+| `minimal` | None | 0 | 1 |
+| `standard` | Send, stats, events, domains, routes, templates | 18 | 19 |
+| `full` | Standard plus suppression and webhooks | 33 | 34 |
 
-The grouping mirrors the Mailgun API surface domain structure:
+Full adds nine suppression tools and six webhook tools: four for managing
+Mailgun webhooks and two local helpers for signature verification and event
+notification. Standard keeps the common workflow available without exposing
+suppression and webhook management. Minimal is useful for transport and
+registration smoke tests.
 
-- **send_tools** (1) — outbound email (the original primary use case)
-- **stats_tools** (1) — aggregate reporting
-- **events_tools** (1) — event log queries
-- **domain_tools** (5) — domain CRUD + verification
-- **routes_tools** (5) — route CRUD
-- **templates_tools** (5) — template CRUD
-- **suppression_tools** (9) — bounce / complaint / unsubscribe management
-- **webhook_tools** (4) — webhook CRUD
+## Startup and verification
 
-**Why suppression + webhook are FULL-only:** both are write operations that
-mutate Mailgun's delivery configuration. The brief explicitly classifies
-them as FULL-only, matching Crackerjack's pattern where advanced
-groups stay out of the STANDARD tier.
+Set `MAILGUN_TOOL_PROFILE` to `minimal`, `standard`, or `full` before starting
+the server. The default is `full`. The CLI startup hook and the standalone
+`http_app` lifespan both call `apply_mailgun_tool_profile()`. A process restart
+is required to change profiles. There is no per-client selection or YAML
+override; a profile is not an authentication or API permission boundary.
 
-## Why this matters
+Use `discover_tools` or MCP `tools/list` to verify the count after startup.
+The import banner can report the older count of 31 and is not a registration
+check. The HTTP `/healthz` route is independent of the profile.
 
-- **Context reduction.** STANDARD (19 tools with `discover_tools`) vs FULL
-  (32 tools) is a 41 % reduction in tool descriptions sent on every MCP
-  initialize handshake. Useful for daily-driver Claude sessions.
-- **Behavioral parity.** FULL profile registers exactly the same 31 mailgun
-  tool names as the pre-refactor decorator-mode path (verified by the
-  `test_full_registers_all_31_tools` assertion in
-  `tests/unit/test_tool_profile.py`, which pins the full tool-name set
-  inline). No regression in capability for operators that opt into FULL.
-- **Discoverability.** `discover_tools` meta-tool (auto-registered by the
-  W0 helper) returns the live tool list with descriptions, so clients can
-  confirm what their tier exposes.
-
-## Configuration precedence
-
-1. **Environment variable** `MAILGUN_TOOL_PROFILE` — `minimal` /
-   `standard` / `full`. Default `full` if unset (matches the pre-refactor
-   behavior of "register everything").
-2. (Future) `settings/local.yaml` `tool_profile:` — supported via
-   `yaml_loader=` parameter to the W0 helper, not currently wired in
-   mailgun-mcp (matches the ecosystem convention of env-var-first).
-
-## Migration notes
-
-- mailgun-mcp has no MCP-registered health tools (only the `/healthz`
-  HTTP route registered via `register_http_health_route` from mcp-common).
-  `MAILGUN_MANDATORY_GROUPS` is therefore an empty set, and
-  `essential_tool_names=set()` opts out of the subset check.
-- The startup banner at module import is now gated behind
-  `MAILGUN_TOOL_PROFILE in {"", "full"}` (W2b.1 round 1-fix). Under
-  MINIMAL/STANDARD the banner prints
-  `profile=<X> — see startup log for actual tool count` instead of the
-  misleading hardcoded `31`. The W0 helper's startup log
-  (`Applied MAILGUN_TOOL_PROFILE=... → N tools registered`) is the
-  source of truth for the actual count.
-- The `tests/conftest.py::_patch_tool_objects` autouse fixture wraps
-  every `mailgun_mcp.main` tool name in a `_ToolWrapper` for FastMCP 2.x
-  test compatibility. The W2b.1 wiring tests opt out via
-  `@pytest.mark.no_tool_wrapper` so that `Tool.from_function(fn=...)`
-  sees the raw function (the wrapper's `*args, **kwargs` signature
-  trips FastMCP's "Functions with \*args are not supported as tools"
-  validator).
-
-## References
-
-- Task brief: `.superpowers/sdd/2026-08-18-mcp-tool-profile-adoption/task-7-brief.md`
-- W2a template (Crackerjack retrofit): task-6-report.md
-- W1.4 reference (Akosha callable-mode retrofit): task-4-report.md
-- mcp-common W0 helper: `/Users/les/Projects/mcp-common/mcp_common/tools/dispatch.py`
-- Behavioral parity assertion: `tests/unit/test_tool_profile.py::test_full_registers_all_31_tools`
+The [profile tests](../../tests/unit/test_tool_profile.py) pin the full tool-name
+set and check the standard and minimal tiers. They opt out of the legacy
+`.run()` compatibility wrapper in `tests/conftest.py` so FastMCP sees the real
+function signatures. The [runtime tests](../../tests/test_mailgun_runtime.py)
+exercise the HTTP factory with an MCP client.

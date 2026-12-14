@@ -16,7 +16,7 @@ Actions:
 
 - `list`: paginate all domains via `mcp__mailgun__get_domains`. Optional flags `--limit N` and `--skip N`.
 - `get <domain>`: fetch a single domain record via `mcp__mailgun__get_domain`.
-- `create <name> <smtp-password>`: register a new domain via `mcp__mailgun__create_domain`. Optional flags `--spam-action disabled|tag|block` and `--wildcard` to enable catch-all routing.
+- `create <name> <smtp-password>`: register a new domain via `mcp__mailgun__create_domain`. Optional flags `--spam-action disabled|tag|block` and `--wildcard` to cover subdomains. This is not a catch-all recipient route.
 - `verify <domain>`: trigger DNS verification via `mcp__mailgun__verify_domain`. Mailgun will re-check the required MX/TXT records.
 - `delete <domain>`: remove a domain via `mcp__mailgun__delete_domain`. Irreversible.
 
@@ -24,9 +24,9 @@ Actions:
 
 1. For `list`, call `mcp__mailgun__get_domains` with the requested `limit`/`skip` and present the `items` array.
 2. For `get`, call `mcp__mailgun__get_domain` with `domain_name`.
-3. For `create`, call `mcp__mailgun__create_domain` with the new domain name, SMTP password, and any optional flags. Surface the `domain` payload (especially `smtp_login`, `wildcard`, `spam_action`).
-4. For `verify`, call `mcp__mailgun__verify_domain` and report the `status` field from the response.
-5. For `delete`, call `mcp__mailgun__delete_domain` and confirm `"message": "domain deleted"` in the response.
+3. For `create`, call `mcp__mailgun__create_domain` with the domain name, SMTP password and optional flags. Report the resulting domain name and relevant settings. Never echo the password or the entire response.
+4. For `verify`, call `mcp__mailgun__verify_domain` and report the returned verification state and any DNS records Mailgun still needs.
+5. For `delete`, confirm the exact domain and the irreversible action before calling `mcp__mailgun__delete_domain`. Report the actual result instead of assuming a fixed success message.
 
 ## Prerequisites
 

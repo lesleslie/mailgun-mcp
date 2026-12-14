@@ -1,6 +1,6 @@
 ---
-description: Fetch Mailgun delivery events (accepts/delivered/opened/clicked/bounced/etc.) and aggregate statistics for a domain.
-argument-hint: events <domain> [--event ...] [--begin RFC2822] [--end RFC2822] [--limit N] | stats <domain> --event <event[,event...]> --start RFC2822 [--end RFC2822] [--resolution hour|day|month] [--duration 30d|7d|...].
+description: Fetch Mailgun delivery events and aggregate statistics for a domain.
+argument-hint: events <domain> [--event TYPE] [--begin EPOCH] [--end EPOCH] [--limit N] [--ascending yes|no] | stats <domain> --event <event[,event...]> --start RFC2822 [--end RFC2822] [--resolution hour|day|month] [--duration 30d|7d|...]
 allowed-tools: mcp__mailgun__get_events, mcp__mailgun__get_stats
 ---
 
@@ -19,12 +19,12 @@ Two modes:
 
 ### Events mode
 
-`/mailgun-events events <domain> [--event <type>] [--begin RFC2822] [--end RFC2822] [--limit N] [--ascending yes|no]`
+`/mailgun-events events <domain> [--event <type>] [--begin EPOCH] [--end EPOCH] [--limit N] [--ascending yes|no]`
 
-- `--event`: filter by event type. Repeat to OR multiple types (e.g. `--event opened --event clicked`). Supported types include `accepted`, `delivered`, `opened`, `clicked`, `bounced`, `complained`, `unsubscribed`, `failed`.
-- `--begin` / `--end`: RFC 2822 timestamps bounding the window (default last 30 days if omitted).
-- `--limit`: max records to return (server default 100).
-- `--ascending`: `yes` returns oldest-first; default is newest-first.
+- `--event`: one event filter per call. Common values include `accepted`, `delivered`, `opened`, `clicked`, `complained`, `unsubscribed`, and `failed`. Use `failed` for delivery failures; query each type separately when comparing outcomes.
+- `--begin` / `--end`: timestamps in Unix epoch seconds. The tool does not supply its own default window; available history depends on Mailgun retention.
+- `--limit`: page size, default 100 and Mailgun maximum 300. This tool returns one page.
+- `--ascending`: `yes` returns oldest first; use `no` for newest first. Pass it explicitly when omitting `--end`.
 
 ### Stats mode
 
@@ -34,13 +34,13 @@ Two modes:
 - `--start`: required, RFC 2822 timestamp.
 - `--end`: optional, RFC 2822 timestamp (defaults to "now").
 - `--resolution`: bucket size (`hour`, `day`, `month`).
-- `--duration`: shortcut window like `30d`, `7d`, `1h`. When supplied, the server computes `--start` for you.
+- `--duration`: shortcut window like `30d`, `7d`, `1h`. The MCP tool passes it through to Mailgun; `--start` is still required by the tool.
 
 ## Workflow
 
-1. Confirm `<domain>` is a verified sending domain (use `/mailgun-domains get <domain>` if unsure).
-2. For `events`, call `mcp__mailgun__get_events` with `domain_name` and the supplied filters. Surface the `items` array and total count.
-3. For `stats`, call `mcp__mailgun__get_stats` with `domain_name`, `event`, and `start`. Surface the time-bucketed counters in the response.
+1. Confirm the exact Mailgun domain to inspect (use `/mailgun-domains get <domain>` if unsure).
+2. For `events`, pass `domain_name` and the requested filters to `mcp__mailgun__get_events`. Report the returned `items` as a page, not a total for the period. For delivery failures, distinguish temporary retries from final outcomes and include the SMTP diagnostic.
+3. For `stats`, pass `domain_name`, `event` as a list, `start`, and any optional filters to `mcp__mailgun__get_stats`. Report the time-bucketed counters.
 
 ## Prerequisites
 
@@ -49,6 +49,6 @@ Two modes:
 ## Example
 
 ```
-/mailgun-events events mg.example.com --event opened --event clicked --limit 50
+/mailgun-events events mg.example.com --event failed --ascending no --limit 50
 /mailgun-events stats mg.example.com --event delivered,opened --start "Thu, 01 Jan 2026 00:00:00 -0000" --resolution day
 ```
