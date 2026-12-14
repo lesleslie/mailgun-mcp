@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.5] - 2026-12-14
+
+### Fixed
+
+- lint: Rename stale ty ignore rules to their current names
+- mailgun-mcp: Bump mcp-common threshold to >=0.30.0
+- Restore Mailgun tool calls and HTTP startup
+
+### Documentation
+
+- Correct stale Claude Code configuration found by prompt audit
+
+### Internal
+
+- deps: Bump fastmcp pin to >=4.0.0,<5 (operator correction 2026-10-18)
+- Drop mypy configuration in favour of ty
+- Drop unused quality-tool dependencies and pin mcp-common/oneiric floors
+- Resolve Mailgun quality gate findings
+- slash: Remove mailgun-send 1:1 wrapper
+
 ## [0.5.4] - 2026-09-26
 
 ### Changed
