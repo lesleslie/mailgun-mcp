@@ -55,7 +55,7 @@ groups stay out of the STANDARD tier.
 1. **Environment variable** `MAILGUN_TOOL_PROFILE` — `minimal` /
    `standard` / `full`. Default `full` if unset (matches the pre-refactor
    behavior of "register everything").
-1. (Future) `settings/local.yaml` `tool_profile:` — supported via
+2. (Future) `settings/local.yaml` `tool_profile:` — supported via
    `yaml_loader=` parameter to the W0 helper, not currently wired in
    mailgun-mcp (matches the ecosystem convention of env-var-first).
 

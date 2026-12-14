@@ -66,8 +66,8 @@ def test_verify_webhook_signature_accepts_valid(monkeypatch: pytest.MonkeyPatch)
     timestamp = str(int(time.time()))
     token = "abcdef0123456789"
     expected = hmac.new(
-        api_key.encode("utf-8"),
-        f"{timestamp}{token}".encode("utf-8"),
+        api_key.encode(),
+        f"{timestamp}{token}".encode(),
         hashlib.sha256,
     ).hexdigest()
 

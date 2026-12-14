@@ -65,7 +65,7 @@ graph TD
    export MAILGUN_DOMAIN="mg.example.com"
    ```
 
-1. **Run the server:**
+2. **Run the server:**
 
    The Oneiric CLI starts the server, registers tools, validates the API
    key, and binds the HTTP transport on `http://127.0.0.1:3039` by default.

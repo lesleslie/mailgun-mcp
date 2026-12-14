@@ -87,9 +87,9 @@ uv run ruff check
 All tools in `mailgun_mcp/main.py` follow a consistent pattern:
 
 1. **Credential Check**: Validate `MAILGUN_API_KEY` (and `MAILGUN_DOMAIN` for domain-specific operations)
-1. **Request Building**: Construct params/data dict with required and optional fields
-1. **API Call**: Use httpx AsyncClient to make authenticated requests to Mailgun
-1. **Response Handling**: Return JSON on success or structured error dict on failure
+2. **Request Building**: Construct params/data dict with required and optional fields
+3. **API Call**: Use httpx AsyncClient to make authenticated requests to Mailgun
+4. **Response Handling**: Return JSON on success or structured error dict on failure
 
 ```mermaid
 sequenceDiagram

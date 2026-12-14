@@ -164,10 +164,10 @@ uv run pytest --maxfail=1
 The application is a comprehensive FastMCP proxy that:
 
 1. **Authentication**: Uses environment variables `MAILGUN_API_KEY` and `MAILGUN_DOMAIN` for Mailgun API access
-1. **Request Handling**: Accepts tool calls and forwards to appropriate Mailgun API endpoints
-1. **Error Handling**: Returns clear error messages when credentials are missing
-1. **HTTP Client**: Uses httpx AsyncClient for external API calls to Mailgun
-1. **Configuration**: All configuration is loaded from environment variables
+2. **Request Handling**: Accepts tool calls and forwards to appropriate Mailgun API endpoints
+3. **Error Handling**: Returns clear error messages when credentials are missing
+4. **HTTP Client**: Uses httpx AsyncClient for external API calls to Mailgun
+5. **Configuration**: All configuration is loaded from environment variables
 
 ## Testing Approach
 

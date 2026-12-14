@@ -21,8 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Internal
 
-- deps: Bump mcp-common floor to >=0.26.0,<0.27.0 (Phase 2.5)
-- deps: Bump mcp-common floor to >=0.26.0,<0.27.0 (Phase 2.5)
+- deps: Bump mcp-common floor to >=0.26.0,\<0.27.0 (Phase 2.5)
+- deps: Bump mcp-common floor to >=0.26.0,\<0.27.0 (Phase 2.5)
 - gitignore: Apply Bodai canonical snippet
 - mailgun-mcp: Refresh uv.lock for mcp-common 0.30.0
 - plugin: Rebadge from Bodai + update install instructions
